@@ -5,28 +5,21 @@ import { clientsApi, invoicesApi, servicesApi } from '../../../api';
 import { useCompany } from '../../../context/CompanyContext';
 import { evictNewEditorCache } from '../routeCacheApi';
 import { queryKeys } from '../../../lib/queryKeys';
+import { numeroALetrasES } from '../../../lib/numberToWords';
 import { invalidateCompanyData, unwrapSupabaseCount, unwrapSupabaseResponse, unwrapSupabaseSingle } from '../../../lib/queryUtils';
 
 const formatCOP = (n) => new Intl.NumberFormat('es-CO', {
   style: 'currency', currency: 'COP', minimumFractionDigits: 0,
 }).format(n || 0);
 
-const numberToWords = (n) => {
-  const num = Math.floor(Number(n) || 0);
-  return new Intl.NumberFormat('es-CO').format(num) + ' pesos m/cte';
+// Las fechas vienen como "YYYY-MM-DD"; se leen como hora local para no correr el día.
+const formatLongDate = (iso) => {
+  if (!iso) return '';
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
 const INPUT = 'w-full px-3 py-2 text-sm rounded-lg border border-gray-200 bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400/60 focus:border-yellow-400 transition';
 const LABEL = 'block text-xs font-medium text-gray-600 mb-1';
-
-function lightenHex(hex, amount) {
-  const h = (hex || '#064e3b').replace('#', '');
-  if (h.length < 6) return hex;
-  const r = Math.min(255, parseInt(h.slice(0, 2), 16) + amount);
-  const g = Math.min(255, parseInt(h.slice(2, 4), 16) + amount);
-  const b = Math.min(255, parseInt(h.slice(4, 6), 16) + amount);
-  return `rgb(${r},${g},${b})`;
-}
 
 const DEFAULT_INV = {
   number: '',
@@ -47,7 +40,6 @@ const newItem = () => ({ service_id: null, description: '', quantity: 1, price: 
 export default function InvoiceEditor() {
   const { user, company } = useCompany();
   const brandColor  = company?.brand_color || '#064e3b';
-  const accentColor = lightenHex(brandColor, 35);
   const navigate = useNavigate();
   const { id } = useParams();
   const isEdit = Boolean(id);
@@ -406,108 +398,140 @@ export default function InvoiceEditor() {
 
         {/* ── PREVIEW ── */}
         <div id="invoice-preview-col">
-          <div id="invoice-print" className="bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden text-gray-900">
-            {/* Header */}
-            <div style={{ background: brandColor, color: '#fff' }} className="px-7 py-5 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0">
+          <div id="invoice-print" className="bg-white border border-gray-200 rounded-xl shadow-lg text-gray-900 px-10 py-9 text-[12px] leading-relaxed">
+            {/* Encabezado: emisor + número */}
+            <div className="flex items-start justify-between gap-4 pb-4 border-b-2" style={{ borderColor: brandColor }}>
+              <div className="flex items-center gap-3 min-w-0">
                 {company?.logo_url && (
-                  <div className="flex-shrink-0 bg-white rounded-xl p-1.5 shadow-md">
-                    <img
-                      src={company.logo_url}
-                      alt="logo"
-                      className="h-14 w-14 object-contain rounded-lg"
-                      onError={(e) => { e.target.parentElement.style.display = 'none'; }}
-                    />
-                  </div>
+                  <img
+                    src={company.logo_url}
+                    alt="logo"
+                    className="h-12 w-12 object-contain flex-shrink-0"
+                    onError={(e) => { e.target.style.display = 'none'; }}
+                  />
                 )}
                 <div className="min-w-0">
-                  <h2 className="text-xl font-extrabold leading-tight truncate">{company?.name ?? 'TU EMPRESA'}</h2>
-                  {company?.nit && <p className="text-[10px] opacity-80 mt-0.5">NIT: {company.nit}</p>}
+                  <p className="text-sm font-bold uppercase truncate">{company?.name ?? 'Tu empresa'}</p>
+                  {company?.nit && <p className="text-[10px] text-gray-500">NIT / C.C. {company.nit}</p>}
                 </div>
               </div>
-              <div className="text-right">
-                <p className="text-[10px] uppercase tracking-widest opacity-70">Cuenta de cobro</p>
-                <p className="text-2xl font-extrabold">N° {inv.number || '—'}</p>
-                <p className="text-[10px] opacity-70 mt-1">{inv.issue_date && new Date(inv.issue_date).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
-              </div>
+              <p className="text-[10px] text-gray-500 text-right whitespace-nowrap">N° {inv.number || '—'}</p>
             </div>
 
-            {/* Cliente */}
-            <div className="px-7 py-4 grid grid-cols-2 gap-4 border-b border-gray-100">
-              <div>
-                <p className="text-[9px] uppercase tracking-widest text-gray-400 mb-1">Debe a</p>
-                <p className="text-sm font-bold">{company?.name ?? '—'}</p>
-                {company?.nit && <p className="text-[11px] text-gray-500">NIT: {company.nit}</p>}
-              </div>
-              <div className="text-right">
-                <p className="text-[9px] uppercase tracking-widest text-gray-400 mb-1">Por concepto de</p>
-                <p className="text-sm font-semibold">{selectedClient?.name ?? 'Selecciona un cliente'}</p>
-                {selectedClient?.nit && <p className="text-[11px] text-gray-500">NIT: {selectedClient.nit}</p>}
-              </div>
+            {/* Ciudad y fecha */}
+            <p className="mt-6 text-gray-700">
+              {company?.city ? `${company.city}, ` : ''}{formatLongDate(inv.issue_date)}
+            </p>
+
+            {/* Título */}
+            <h2 className="mt-6 text-center text-lg font-bold tracking-[0.2em] uppercase" style={{ color: brandColor }}>
+              Cuenta de cobro N° {inv.number || '—'}
+            </h2>
+
+            {/* Deudor */}
+            <div className="mt-7 text-center">
+              <p className="text-sm font-bold uppercase">{selectedClient?.name ?? 'Selecciona un cliente'}</p>
+              {selectedClient?.nit && <p className="text-gray-600">NIT / C.C. {selectedClient.nit}</p>}
             </div>
 
-            {inv.concept && (
-              <div className="px-7 py-3 border-b border-gray-100 bg-gray-50">
-                <p className="text-[9px] uppercase tracking-widest text-gray-400 mb-1">Concepto</p>
-                <p className="text-xs text-gray-700">{inv.concept}</p>
-              </div>
-            )}
+            <p className="mt-5 text-center font-bold tracking-widest">DEBE A:</p>
 
-            {/* Items */}
-            <table className="w-full text-xs">
-              <thead style={{ background: accentColor, color: '#fff' }}>
-                <tr>
-                  <th className="px-7 py-2 text-left font-semibold uppercase tracking-wider text-[10px]">Descripción</th>
-                  <th className="px-3 py-2 text-center font-semibold uppercase tracking-wider text-[10px] w-12">Cant.</th>
-                  <th className="px-3 py-2 text-right font-semibold uppercase tracking-wider text-[10px] w-28">Precio</th>
-                  <th className="px-7 py-2 text-right font-semibold uppercase tracking-wider text-[10px] w-32">Total</th>
+            {/* Acreedor */}
+            <div className="mt-5 text-center">
+              <p className="text-sm font-bold uppercase">{company?.name ?? 'Tu empresa'}</p>
+              {company?.nit && <p className="text-gray-600">NIT / C.C. {company.nit}</p>}
+            </div>
+
+            {/* Suma */}
+            <div className="mt-7 space-y-2">
+              <p>
+                <span className="font-bold">La suma de: </span>
+                <span className="font-bold">{formatCOP(total)}</span>
+              </p>
+              <p className="italic text-gray-700">({numeroALetrasES(total)})</p>
+              <p>
+                <span className="font-bold">Por concepto de: </span>
+                {inv.concept || <span className="text-gray-400">los servicios que se detallan a continuación.</span>}
+              </p>
+            </div>
+
+            {/* Detalle */}
+            <table className="w-full mt-5 border-collapse text-[11px]">
+              <thead>
+                <tr className="border-y border-gray-400">
+                  <th className="py-1.5 pr-2 text-left font-bold uppercase text-[10px]">Descripción</th>
+                  <th className="py-1.5 px-2 text-center font-bold uppercase text-[10px] w-12">Cant.</th>
+                  <th className="py-1.5 px-2 text-right font-bold uppercase text-[10px] w-28">Valor unit.</th>
+                  <th className="py-1.5 pl-2 text-right font-bold uppercase text-[10px] w-28">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody>
                 {items.map((it, idx) => (
-                  <tr key={idx}>
-                    <td className="px-7 py-2 text-gray-800">{it.description || <span className="text-gray-300">—</span>}</td>
-                    <td className="px-3 py-2 text-center text-gray-600">{it.quantity}</td>
-                    <td className="px-3 py-2 text-right text-gray-600">{formatCOP(it.price)}</td>
-                    <td className="px-7 py-2 text-right font-semibold text-gray-800">{formatCOP((it.quantity || 0) * (it.price || 0))}</td>
+                  <tr key={idx} className="border-b border-gray-200">
+                    <td className="py-1.5 pr-2">{it.description || <span className="text-gray-300">—</span>}</td>
+                    <td className="py-1.5 px-2 text-center">{it.quantity}</td>
+                    <td className="py-1.5 px-2 text-right">{formatCOP(it.price)}</td>
+                    <td className="py-1.5 pl-2 text-right">{formatCOP((it.quantity || 0) * (it.price || 0))}</td>
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                {(inv.include_iva || inv.include_retefuente) && (
+                  <tr>
+                    <td colSpan={3} className="pt-2 pr-2 text-right">Subtotal</td>
+                    <td className="pt-2 pl-2 text-right">{formatCOP(subtotal)}</td>
+                  </tr>
+                )}
+                {inv.include_iva && (
+                  <tr>
+                    <td colSpan={3} className="pr-2 text-right">IVA ({inv.iva_rate}%)</td>
+                    <td className="pl-2 text-right">{formatCOP(ivaAmt)}</td>
+                  </tr>
+                )}
+                {inv.include_retefuente && (
+                  <tr>
+                    <td colSpan={3} className="pr-2 text-right">Retención en la fuente ({inv.retefuente_rate}%)</td>
+                    <td className="pl-2 text-right">-{formatCOP(retAmt)}</td>
+                  </tr>
+                )}
+                <tr>
+                  <td colSpan={3} className="pt-2 pr-2 text-right font-bold uppercase">Total a pagar</td>
+                  <td className="pt-2 pl-2 text-right font-bold text-sm border-t border-gray-400">{formatCOP(total)}</td>
+                </tr>
+              </tfoot>
             </table>
 
-            {/* Totales */}
-            <div className="px-7 py-4 border-t border-gray-100 flex justify-end">
-              <div className="w-72 text-xs space-y-1">
-                <div className="flex justify-between text-gray-600"><span>Subtotal</span><span className="font-semibold">{formatCOP(subtotal)}</span></div>
-                {inv.include_iva && <div className="flex justify-between text-gray-600"><span>IVA ({inv.iva_rate}%)</span><span className="font-semibold">{formatCOP(ivaAmt)}</span></div>}
-                {inv.include_retefuente && <div className="flex justify-between text-red-600"><span>Retefuente (-{inv.retefuente_rate}%)</span><span className="font-semibold">-{formatCOP(retAmt)}</span></div>}
-                <div className="flex justify-between pt-2 border-t border-gray-200 text-base">
-                  <span className="font-bold text-gray-900">TOTAL</span>
-                  <span className="font-extrabold" style={{ color: brandColor }}>{formatCOP(total)}</span>
-                </div>
-                <p className="text-[10px] text-gray-400 italic mt-1 text-right capitalize">{numberToWords(total)}</p>
-              </div>
-            </div>
+            {inv.due_date && (
+              <p className="mt-5"><span className="font-bold">Fecha límite de pago: </span>{formatLongDate(inv.due_date)}</p>
+            )}
 
             {inv.payment_info && (
-              <div className="px-7 py-3 border-t border-gray-100 bg-gray-50">
-                <p className="text-[9px] uppercase tracking-widest text-gray-400 mb-1">Información de pago</p>
-                <p className="text-[11px] text-gray-700 whitespace-pre-line">{inv.payment_info}</p>
+              <div className="mt-4">
+                <p className="font-bold">Favor consignar a:</p>
+                <p className="text-gray-700 whitespace-pre-line">{inv.payment_info}</p>
               </div>
             )}
 
             {inv.notes && (
-              <div className="px-7 py-3 border-t border-gray-100">
-                <p className="text-[11px] text-gray-600 whitespace-pre-line italic">{inv.notes}</p>
-              </div>
+              <p className="mt-4 text-gray-600 whitespace-pre-line italic">{inv.notes}</p>
             )}
 
-            {/* Footer */}
-            <div style={{ background: brandColor, color: '#fff' }} className="px-7 py-3 text-[10px] flex items-center justify-between flex-wrap gap-2">
-              <span>{company?.phone}</span>
-              <span>{company?.email}</span>
-              <span>{company?.address}{company?.city ? `, ${company.city}` : ''}</span>
+            {/* Firma */}
+            <div className="mt-14 w-64">
+              <p className="text-gray-700">Atentamente,</p>
+              <div className="mt-12 border-t border-gray-800 pt-1">
+                <p className="font-bold uppercase">{company?.name ?? 'Tu empresa'}</p>
+                {company?.nit && <p className="text-gray-600">NIT / C.C. {company.nit}</p>}
+              </div>
             </div>
+
+            {/* Contacto */}
+            {(company?.phone || company?.email || company?.address) && (
+              <div className="mt-10 pt-3 border-t border-gray-200 text-center text-[10px] text-gray-500">
+                {[company?.address && `${company.address}${company?.city ? `, ${company.city}` : ''}`, company?.phone, company?.email]
+                  .filter(Boolean).join('  ·  ')}
+              </div>
+            )}
           </div>
         </div>
       </div>

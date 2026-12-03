@@ -14,8 +14,10 @@ import ContractsModule from './sections/ContractsModule';
 import TraceabilityModule from './sections/TraceabilityModule';
 import QuotationEditor from './sections/QuotationEditor';
 import InvoiceEditor from './sections/InvoiceEditor';
+import CoursesModule from './sections/CoursesModule';
 import Print3DModule from './sections/Print3DModule';
 import LockedModule from './LockedModule';
+import { isCoursesCompany } from '../../lib/coursesConfig';
 
 export function normalizeDashboardPath(pathname) {
   if (pathname === '/dashboard' || pathname === '/dashboard/') return '/';
@@ -40,6 +42,7 @@ const ROUTES = [
   { routePath: '/cobros', test: (p) => p === '/cobros' },
   { routePath: '/quotations', test: (p) => p === '/quotations' },
   { routePath: '/contracts', test: (p) => p === '/contracts' },
+  { routePath: '/courses', test: (p) => p === '/courses' },
   { routePath: '/traceability', test: (p) => p === '/traceability' },
   { routePath: '/impresion-3d', test: (p) => p === '/impresion-3d' },
   { routePath: '/users', test: (p) => p === '/users' },
@@ -78,6 +81,8 @@ export function renderDashboardPage(pathname, { canAccess, company }) {
       return canAccess('contratos') ? <ContractsModule /> : locked('Contratos');
     case '/traceability':
       return <TraceabilityModule />;
+    case '/courses':
+      return isCoursesCompany(company) ? <CoursesModule /> : <DashHome />;
     case '/impresion-3d':
       // Módulo privado: si la empresa no lo tiene activo, ni siquiera se muestra que existe.
       return canAccess('impresion3d') ? <Print3DModule /> : <DashHome />;
