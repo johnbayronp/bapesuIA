@@ -20,3 +20,4 @@ export { quotationsApi } from './quotations';
 export { contractsApi } from './contracts';
 export { traceabilityApi } from './traceability';
 export { adminApi, superadminApi } from './admin';
+export { coursesApi }   from './courses';

@@ -42,6 +42,7 @@ import SponsorsBar from './components/common/SponsorsBar';
 import BusinessDashboard from './components/dashboard/BusinessDashboard';
 import SuperAdminDashboard from './components/superadmin/SuperAdminDashboard';
 import { CompanyProvider } from './context/CompanyContext';
+import CoursesPage from './components/courses/CoursesPage';
 
 // Layout que oculta Header/Footer/etc. cuando estamos en /dashboard
 function AppLayout() {
@@ -82,6 +83,7 @@ function AppLayout() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/tienda" element={<StorePage />} />
+          <Route path="/cursos" element={<CoursesPage />} />
           {/* Checkout antiguo (usaba el backend). La tienda ahora cierra pedidos por WhatsApp.
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/checkout-success" element={<CheckoutSuccess />} />

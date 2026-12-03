@@ -5,6 +5,7 @@ import { useCompany } from '../../context/CompanyContext';
 import CompanyOnboarding from './CompanyOnboarding';
 import DashboardRouteCache from './DashboardRouteCache';
 import { renderDashboardPage } from './dashboardRoutes';
+import { isCoursesCompany } from '../../lib/coursesConfig';
 
 const NAV = [
   {
@@ -127,6 +128,21 @@ const BIZ = [
   },
 ];
 
+// Solo visible para la empresa de cursos (ver lib/coursesConfig.js)
+const COURSES_ITEM = {
+  id: 'courses',
+  label: 'Cursos',
+  href: '/dashboard/courses',
+  accent: 'text-fuchsia-600',
+  activeBg: 'bg-fuchsia-50 text-fuchsia-700',
+  icon: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
+        d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m-6-9.5v4.5c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5" />
+    </svg>
+  ),
+};
+
 const ADMIN = [
   {
     id: 'users',
@@ -190,6 +206,8 @@ export default function BusinessDashboard() {
   if (user && !profile?.company_id) {
     return <CompanyOnboarding />;
   }
+
+  const bizItems = isCoursesCompany(company) ? [...BIZ, COURSES_ITEM] : BIZ;
 
   const isActive = (href, exact) =>
     exact ? location.pathname === href : location.pathname.startsWith(href);
@@ -261,9 +279,9 @@ export default function BusinessDashboard() {
         })}
 
         <p className="text-[10px] uppercase tracking-widest text-gray-400 px-3 mt-5 mb-2">Documentos</p>
-        {BIZ.map((item) => {
+        {bizItems.map((item) => {
           const active  = isActive(item.href, item.exact);
-          const allowed = canAccess(item.module);
+          const allowed = !item.module || canAccess(item.module);
           return (
             <Link
               key={item.id}
@@ -381,7 +399,7 @@ export default function BusinessDashboard() {
           </button>
 
           <div className="hidden md:flex items-center gap-2 text-sm text-gray-600 font-medium">
-            {[...NAV, ...BIZ, ...ADMIN].find((n) =>
+            {[...NAV, ...bizItems, ...ADMIN].find((n) =>
               n.exact ? location.pathname === n.href : location.pathname.startsWith(n.href)
             )?.label ?? 'Dashboard'}
           </div>

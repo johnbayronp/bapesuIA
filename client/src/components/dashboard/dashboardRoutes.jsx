@@ -14,7 +14,9 @@ import ContractsModule from './sections/ContractsModule';
 import TraceabilityModule from './sections/TraceabilityModule';
 import QuotationEditor from './sections/QuotationEditor';
 import InvoiceEditor from './sections/InvoiceEditor';
+import CoursesModule from './sections/CoursesModule';
 import LockedModule from './LockedModule';
+import { isCoursesCompany } from '../../lib/coursesConfig';
 
 export function normalizeDashboardPath(pathname) {
   if (pathname === '/dashboard' || pathname === '/dashboard/') return '/';
@@ -39,6 +41,7 @@ const ROUTES = [
   { routePath: '/cobros', test: (p) => p === '/cobros' },
   { routePath: '/quotations', test: (p) => p === '/quotations' },
   { routePath: '/contracts', test: (p) => p === '/contracts' },
+  { routePath: '/courses', test: (p) => p === '/courses' },
   { routePath: '/traceability', test: (p) => p === '/traceability' },
   { routePath: '/users', test: (p) => p === '/users' },
   { routePath: '/company', test: (p) => p === '/company' },
@@ -76,6 +79,8 @@ export function renderDashboardPage(pathname, { canAccess, company }) {
       return canAccess('contratos') ? <ContractsModule /> : locked('Contratos');
     case '/traceability':
       return <TraceabilityModule />;
+    case '/courses':
+      return isCoursesCompany(company) ? <CoursesModule /> : <DashHome />;
     case '/users':
       return <UsersManager />;
     case '/company':

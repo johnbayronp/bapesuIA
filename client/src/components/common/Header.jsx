@@ -114,6 +114,10 @@ const Header = () => {
               Tienda
             </Link>
 
+            <Link to="/cursos" className={navLinkClass('/cursos')} onClick={() => setIsMenuOpen(false)}>
+              Cursos
+            </Link>
+
             <Link to="/tools" className={navLinkClass('/tools')} onClick={() => setIsMenuOpen(false)}>
               Herramientas IA
             </Link>
