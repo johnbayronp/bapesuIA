@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Header from './components/common/Header';
@@ -37,7 +37,7 @@ import ScriptGenerator from './components/studio/ScriptGenerator';
 import VideoHook from './components/studio/VideoHook';
 import ViralTitles from './components/studio/ViralTitles';
 import YoutubeDescription from './components/studio/YoutubeDescription';
-import ColaboraPage from './components/ColaboraPage';
+import CrowdfundingPage from './components/crowdfunding/CrowdfundingPage';
 import SponsorsBar from './components/common/SponsorsBar';
 import BusinessDashboard from './components/dashboard/BusinessDashboard';
 import SuperAdminDashboard from './components/superadmin/SuperAdminDashboard';
@@ -112,8 +112,9 @@ function AppLayout() {
           <Route path="/studio/hook" element={<VideoHook />} />
           <Route path="/studio/titles" element={<ViralTitles />} />
           <Route path="/studio/description" element={<YoutubeDescription />} />
-          {/* Colaboración */}
-          <Route path="/colabora" element={<ColaboraPage />} />
+          {/* Crowdfunding (antes /colabora: se redirige para no romper enlaces viejos) */}
+          <Route path="/crowdfunding" element={<CrowdfundingPage />} />
+          <Route path="/colabora" element={<Navigate to="/crowdfunding" replace />} />
         </Routes>
       </main>
       <ThemeToggle />
