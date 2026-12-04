@@ -126,12 +126,12 @@ const Header = () => {
               Studio
             </Link>
 
-            <Link to="/colabora" className={`relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-              location.pathname === '/colabora'
+            <Link to="/crowdfunding" className={`relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              location.pathname === '/crowdfunding'
                 ? 'bg-indigo-500/20 text-indigo-300 shadow-[0_0_12px_rgba(99,102,241,0.3)]'
                 : 'border border-indigo-500/30 text-indigo-500 dark:text-indigo-400 hover:bg-indigo-500/10 hover:border-indigo-500/60 hover:shadow-[0_0_10px_rgba(99,102,241,0.2)]'
             }`} onClick={() => setIsMenuOpen(false)}>
-              ☕ Colabora
+              Crowdfunding
             </Link>
 
             {/* Auth section */}

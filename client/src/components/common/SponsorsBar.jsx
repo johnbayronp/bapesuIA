@@ -65,7 +65,7 @@ export default function SponsorsBar() {
                 </div>
               ))}
               <Link
-                to="/colabora"
+                to="/crowdfunding"
                 className="ml-1 text-xs text-indigo-500 dark:text-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 font-medium transition-colors underline underline-offset-2"
               >
                 ¿Quieres aparecer aquí?
